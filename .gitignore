@@ -22,3 +22,9 @@ lerna-debug.log*
 # temp directory
 .temp
 .tmp
+
+package-lock.json
+/generated/prisma
+/uploads
+.local-backups/
+node_modules
