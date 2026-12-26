@@ -1,0 +1,35 @@
+{
+  "license": "https://www.pexels.com/license/",
+  "services": {
+    "port-vessel-discharge": {
+      "photos": [
+        { "id": 12069507, "name": "vessel-at-quay", "alt": "Cargo vessel alongside port cranes" },
+        { "id": 36652844, "name": "cargo-terminal", "alt": "Cargo cranes and containers at a shipping terminal" }
+      ],
+      "videos": [
+        { "id": 6618031, "name": "port-aerial", "url": "https://videos.pexels.com/video-files/6618031/6618031-uhd_3840_2160_24fps.mp4", "alt": "Aerial view of port cargo handling" },
+        { "id": 10452020, "name": "vessel-operations", "url": "https://videos.pexels.com/video-files/10452020/10452020-hd_3840_2160_30fps.mp4", "alt": "Container vessel and dockside operations" }
+      ]
+    },
+    "abnormal-sensitive-cargo": {
+      "photos": [
+        { "id": 38095094, "name": "equipment-on-trailer", "alt": "Construction equipment secured on a transport trailer" },
+        { "id": 5961982, "name": "heavy-machinery-haul", "alt": "Cargo truck transporting heavy machinery" }
+      ],
+      "videos": [
+        { "id": 6565442, "name": "cargo-handling", "url": "https://videos.pexels.com/video-files/6565442/6565442-uhd_3840_2160_30fps.mp4", "start": 0, "alt": "Heavy machinery and truck loading at an industrial site" },
+        { "id": 6565442, "name": "equipment-operations", "url": "https://videos.pexels.com/video-files/6565442/6565442-uhd_3840_2160_30fps.mp4", "start": 12, "alt": "A second sequence of heavy equipment loading operations" }
+      ]
+    },
+    "technical-transport-services": {
+      "photos": [
+        { "id": 3932298, "name": "engineering-plans", "alt": "Engineer reviewing technical plans on a laptop" },
+        { "id": 5846172, "name": "technical-workbench", "alt": "Technical drawings and laptop on a planning workbench" }
+      ],
+      "videos": [
+        { "id": 8829009, "name": "engineering-review", "url": "https://videos.pexels.com/video-files/8829009/8829009-uhd_4096_2160_25fps.mp4", "alt": "Engineers reviewing project blueprints" },
+        { "id": 8964378, "name": "site-planning", "url": "https://videos.pexels.com/video-files/8964378/8964378-uhd_3840_2160_25fps.mp4", "alt": "Engineering team discussing plans on site" }
+      ]
+    }
+  }
+}

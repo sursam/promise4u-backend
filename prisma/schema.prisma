@@ -1,0 +1,614 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "mysql"
+}
+
+model User {
+  id                     BigInt    @id @default(autoincrement())
+  uuid                   String    @unique @default(uuid())
+  employeeId             String?   @unique @map("employee_id") @db.VarChar(20)
+  email                  String    @unique
+  phone                  String?   @unique
+  password               String
+  lastPassword           String?
+  accessToken            String?   @db.Text
+  name                   String?
+  firstName              String?
+  lastName               String?
+  businessName           String?   @map("business_name")
+  designation            String?
+  preferredContactMethod String?   @map("preferred_contact_method") @db.VarChar(20)
+  isEmailVerified        Boolean   @default(false)
+  isMobileVerified       Boolean   @default(false)
+  emailVerifiedAt        DateTime?
+  mobileVerifiedAt       DateTime?
+  isTempPassword         Boolean   @default(false)
+  lastLoginAt            DateTime?
+  createdAt              DateTime  @default(now())
+  updatedAt              DateTime? @updatedAt
+  deletedAt              DateTime?
+  setupComplete          Boolean   @default(false)
+  /// 0 = Inactive, 1 = Active, 2 = Reported, 3 = Banned
+  status                 Int       @default(1) @db.SmallInt
+  otp                    String?   @db.VarChar(10)
+  otpExpiresAt           DateTime?
+  pin                    String?   @db.VarChar(10)
+  pinExpiresAt           DateTime?
+  currentStep            Int?      @default(0)
+
+  isOnline   Boolean   @default(false)
+  lastSeenAt DateTime?
+
+  notifications Notification[]
+  profile       Profile?
+  photos        UserPhoto[]
+  devices       UserDevice[]
+  roles         UserRole[]
+  permissions   UserPermission[]
+
+  @@map("users")
+}
+
+model Profile {
+  id                  BigInt    @id @default(autoincrement())
+  userId              BigInt    @unique
+  gender              Gender?
+  bio                 String?
+  location            String?
+  occupation          String?
+  education           String?
+  height              String?
+  religion            String?
+  politics            String?
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime? @updatedAt
+  deletedAt           DateTime?
+  dob                 DateTime? @db.Date
+  latitude            String?
+  longitude           String?
+  isLocationVerified  Boolean   @default(false)
+  notificationEnabled Boolean   @default(false)
+  user                User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("profiles")
+}
+
+model UserDevice {
+  id        BigInt   @id @default(autoincrement())
+  userId    BigInt
+  deviceId  String
+  publicKey String?
+  challenge String?
+  socketId  String?
+  fcmToken  String?
+  platform  String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id])
+
+  @@unique([userId, deviceId])
+  @@index([userId])
+  @@map("userdevices")
+}
+
+model AuthLog {
+  id        String   @id @default(uuid())
+  userId    BigInt?
+  userEmail String
+  status    String
+  ip        String
+  userAgent String?
+  comments  String?
+  timestamp DateTime @default(now())
+
+  @@map("authlogs")
+}
+
+model Menu {
+  actions   Json?
+  id        BigInt    @id @default(autoincrement())
+  uuid      String    @unique @default(uuid())
+  parentId  BigInt?
+  name      String    @db.VarChar(99)
+  slug      String    @unique
+  link      String?   @db.VarChar(150)
+  icon      String?
+  order     Int       @default(0)
+  isActive  Boolean   @default(true)
+  display   Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  updatedAt DateTime? @updatedAt
+  parent    Menu?     @relation("MenuHierarchy", fields: [parentId], references: [id], onDelete: Cascade)
+  children  Menu[]    @relation("MenuHierarchy")
+
+  @@unique([name, link], name: "name_link_unique")
+  @@map("menus")
+}
+
+model Setting {
+  id        BigInt   @id @default(autoincrement())
+  key       String   @unique @db.VarChar(100)
+  value     Json
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@map("settings")
+}
+
+model UserPhoto {
+  id        BigInt    @id @default(autoincrement())
+  userId    BigInt
+  image     String
+  createdAt DateTime  @default(now())
+  updatedAt DateTime? @updatedAt
+  deletedAt DateTime?
+  isPrimary Boolean   @default(false)
+  order     Int       @default(0)
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("userphotos")
+}
+
+model Notification {
+  id        String           @id @default(uuid())
+  userId    BigInt
+  type      NotificationType
+  title     String
+  body      String?
+  data      Json?
+  isRead    Boolean          @default(false)
+  readAt    DateTime?
+  createdAt DateTime         @default(now())
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, isRead])
+  @@index([userId, createdAt])
+  @@map("notifications")
+}
+
+model Page {
+  id                     BigInt                 @id @default(autoincrement())
+  uuid                   String                 @unique @default(uuid())
+  title                  String                 @db.VarChar(191)
+  slug                   String                 @unique @db.VarChar(191)
+  shortDescription       String?                @db.LongText
+  description            String                 @db.LongText
+  heading                String?                @db.VarChar(255)
+  featureImage           String?                @db.VarChar(500)
+  metaTitle              String?                @db.VarChar(191)
+  metaKeywords           String?                @db.Text
+  metaDescription        String?                @db.Text
+  ogImage                String?                @db.VarChar(500)
+  robotsIndex            RobotsIndex            @default(index)
+  status                 PageStatus             @default(draft)
+  publishedAt            DateTime?
+  createdAt              DateTime               @default(now())
+  updatedAt              DateTime               @updatedAt
+  deletedAt              DateTime?
+  customFieldAssignments CustomFieldPage[]
+  customFieldValues      PageCustomFieldValue[]
+  customFieldGroups      CustomFieldGroup[]
+  frontendMenus          FrontendMenu[]
+
+  @@index([status, deletedAt])
+  @@index([createdAt])
+  @@map("pages")
+}
+
+model FrontendMenu {
+  id        BigInt             @id @default(autoincrement())
+  uuid      String             @unique @default(uuid())
+  title     String             @db.VarChar(191)
+  type      FrontendMenuType
+  pageId    BigInt?            @map("page_id")
+  url       String?            @db.VarChar(2048)
+  parentId  BigInt?            @map("parent_id")
+  target    FrontendMenuTarget @default(self)
+  sortOrder Int                @default(0) @map("sort_order")
+  status    FrontendMenuStatus @default(active)
+  createdAt DateTime           @default(now()) @map("created_at")
+  updatedAt DateTime           @updatedAt @map("updated_at")
+  page      Page?              @relation(fields: [pageId], references: [id], onDelete: Restrict)
+  parent    FrontendMenu?      @relation("FrontendMenuHierarchy", fields: [parentId], references: [id], onDelete: Restrict)
+  children  FrontendMenu[]     @relation("FrontendMenuHierarchy")
+
+  @@index([parentId, sortOrder])
+  @@index([status, sortOrder])
+  @@index([pageId])
+  @@map("frontend_menus")
+}
+
+model CustomField {
+  id             BigInt                 @id @default(autoincrement())
+  uuid           String                 @unique @default(uuid())
+  label          String                 @db.VarChar(191)
+  name           String                 @unique @db.VarChar(191)
+  type           CustomFieldType
+  isRequired     Boolean                @default(false) @map("is_required")
+  status         CustomFieldStatus      @default(active)
+  sortOrder      Int                    @default(0) @map("sort_order")
+  options        Json?
+  repeaterFields Json?                  @map("repeater_fields")
+  createdAt      DateTime               @default(now())
+  updatedAt      DateTime               @updatedAt
+  pages          CustomFieldPage[]
+  values         PageCustomFieldValue[]
+
+  @@index([status, sortOrder])
+  @@index([type])
+  @@map("custom_fields")
+}
+
+model CustomFieldPage {
+  customFieldId BigInt            @map("custom_field_id")
+  pageId        BigInt            @map("page_id")
+  groupId       BigInt?           @map("group_id")
+  customField   CustomField       @relation(fields: [customFieldId], references: [id], onDelete: Cascade)
+  page          Page              @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  group         CustomFieldGroup? @relation(fields: [groupId], references: [id], onDelete: SetNull)
+
+  @@id([customFieldId, pageId])
+  @@index([pageId])
+  @@index([groupId])
+  @@map("custom_field_page")
+}
+
+model CustomFieldGroup {
+  id        BigInt            @id @default(autoincrement())
+  uuid      String            @unique @default(uuid())
+  pageId    BigInt            @map("page_id")
+  name      String            @db.VarChar(191)
+  status    CustomFieldStatus @default(active)
+  sortOrder Int               @default(0) @map("sort_order")
+  createdAt DateTime          @default(now())
+  updatedAt DateTime          @updatedAt
+  deletedAt DateTime?
+  page      Page              @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  fields    CustomFieldPage[]
+
+  @@index([pageId, name, deletedAt])
+  @@index([pageId, status, sortOrder])
+  @@map("custom_field_groups")
+}
+
+model PageCustomFieldValue {
+  id            BigInt      @id @default(autoincrement())
+  pageId        BigInt      @map("page_id")
+  customFieldId BigInt      @map("custom_field_id")
+  value         Json?
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  page          Page        @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  customField   CustomField @relation(fields: [customFieldId], references: [id], onDelete: Cascade)
+
+  @@unique([pageId, customFieldId])
+  @@index([customFieldId])
+  @@map("page_custom_field_values")
+}
+
+model Location {
+  shortDescription String? @db.Text
+  id           BigInt         @id @default(autoincrement())
+  uuid         String         @unique @default(uuid())
+  title        String         @db.VarChar(191)
+  slug         String         @unique @db.VarChar(191)
+  heading      String?        @db.VarChar(255)
+  iframeUrl    String?        @db.VarChar(1000)
+  description  String         @db.LongText
+  featureImage String?        @db.VarChar(500)
+  status       LocationStatus @default(active)
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @updatedAt
+  deletedAt    DateTime?
+  countryId    BigInt?        @map("country_id")
+  country      Country?       @relation(fields: [countryId], references: [id], onDelete: SetNull)
+
+  @@index([status, deletedAt])
+  @@index([countryId])
+  @@index([createdAt])
+  @@map("locations")
+}
+
+model Country {
+  id        BigInt     @id @default(autoincrement())
+  name      String     @unique @db.VarChar(191)
+  iso2      String     @unique @db.Char(2)
+  isActive  Boolean    @default(true) @map("is_active")
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  deletedAt DateTime?
+  locations Location[]
+
+  @@index([isActive, deletedAt, name])
+  @@map("countries")
+}
+
+model Service {
+  id               BigInt        @id @default(autoincrement())
+  uuid             String        @unique @default(uuid())
+  title            String        @db.VarChar(191)
+  slug             String        @unique @db.VarChar(191)
+  heading          String?       @db.VarChar(255)
+  shortDescription String        @db.LongText
+  description      String?       @db.LongText
+  featureImage     String?       @db.VarChar(500)
+  serviceBanner    String?       @map("service_banner") @db.VarChar(500)
+  showHome         Boolean       @default(false) @map("show_home")
+  status           ServiceStatus @default(active)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  deletedAt        DateTime?
+  details          Json?         @map("details")
+  enquiries        ServiceEnquiry[]
+  faqs             Faq[]
+
+  @@index([status, deletedAt])
+  @@index([showHome])
+  @@index([createdAt])
+  @@map("services")
+}
+
+model TrustedPartner {
+  id          BigInt        @id @default(autoincrement())
+  uuid        String        @unique @default(uuid())
+  name        String        @db.VarChar(191)
+  logo        String        @db.VarChar(500)
+  logoAltText String?       @map("logo_alt_text") @db.VarChar(255)
+  websiteUrl  String?       @map("website_url") @db.VarChar(2048)
+  sortOrder   Int           @default(0) @map("sort_order")
+  status      ServiceStatus @default(active)
+  createdAt   DateTime      @default(now()) @map("created_at")
+  updatedAt   DateTime      @updatedAt @map("updated_at")
+  deletedAt   DateTime?     @map("deleted_at")
+
+  @@index([status, sortOrder, deletedAt])
+  @@map("trusted_partners")
+}
+
+model Faq {
+  id        BigInt        @id @default(autoincrement())
+  uuid      String        @unique @default(uuid())
+  question  String        @db.VarChar(500)
+  answer    String        @db.LongText
+  serviceId BigInt?       @map("service_id")
+  sortOrder Int           @default(0) @map("sort_order")
+  status    ServiceStatus @default(active)
+  createdAt DateTime      @default(now()) @map("created_at")
+  updatedAt DateTime      @updatedAt @map("updated_at")
+  deletedAt DateTime?     @map("deleted_at")
+  service   Service?      @relation(fields: [serviceId], references: [id], onDelete: SetNull)
+
+  @@index([serviceId, status, sortOrder, deletedAt])
+  @@map("faqs")
+}
+
+model ServiceEnquiry {
+  id           BigInt                  @id @default(autoincrement())
+  uuid         String                  @unique @default(uuid())
+  serviceId    BigInt                  @map("service_id")
+  serviceTitle String                  @map("service_title") @db.VarChar(191)
+  serviceSlug  String                  @map("service_slug") @db.VarChar(191)
+  name         String                  @db.VarChar(150)
+  email        String                  @db.VarChar(191)
+  phone        String                  @db.VarChar(40)
+  message      String                  @db.Text
+  status       ContactSubmissionStatus @default(new)
+  createdAt    DateTime                @default(now())
+  updatedAt    DateTime                @updatedAt
+  deletedAt    DateTime?
+  service      Service                 @relation(fields: [serviceId], references: [id], onDelete: Restrict, onUpdate: Cascade)
+
+  @@index([status, deletedAt])
+  @@index([createdAt])
+  @@index([email])
+  @@index([serviceId])
+  @@map("service_enquiries")
+}
+
+model Testimonial {
+  id               BigInt            @id @default(autoincrement())
+  uuid             String            @unique @default(uuid())
+  name             String            @db.VarChar(191)
+  date             DateTime?         @db.Date
+  shortDescription String            @db.LongText
+  rating           Int?              @db.TinyInt
+  status           TestimonialStatus @default(active)
+  createdAt        DateTime          @default(now())
+  updatedAt        DateTime          @updatedAt
+  deletedAt        DateTime?
+
+  @@index([status, deletedAt])
+  @@index([rating])
+  @@index([createdAt])
+  @@map("testimonials")
+}
+
+model ContactSubmission {
+  id        BigInt                  @id @default(autoincrement())
+  uuid      String                  @unique @default(uuid())
+  name      String                  @db.VarChar(150)
+  email     String                  @db.VarChar(191)
+  phone     String?                 @db.VarChar(40)
+  subject   String                  @db.VarChar(191)
+  message   String                  @db.Text
+  status    ContactSubmissionStatus @default(new)
+  createdAt DateTime                @default(now())
+  updatedAt DateTime                @updatedAt
+  deletedAt DateTime?
+
+  @@index([status, deletedAt])
+  @@index([createdAt])
+  @@index([email])
+  @@map("contact_submissions")
+}
+
+model Role {
+  id          Int              @id @default(autoincrement())
+  name        String           @unique @db.VarChar(191)
+  rolePrefix  String?          @map("role_prefix") @db.VarChar(20)
+  description String?          @db.VarChar(255)
+  isSystem    Boolean          @default(true)
+  isActive    Boolean          @default(true) @map("is_active")
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  users       UserRole[]
+  permissions RolePermission[]
+
+  @@map("roles")
+}
+
+model Permission {
+  id          Int              @id @default(autoincrement())
+  action      String           @db.VarChar(100)
+  subject     String           @db.VarChar(100)
+  description String?          @db.VarChar(255)
+  createdAt   DateTime         @default(now())
+  updatedAt   DateTime         @updatedAt
+  roles       RolePermission[]
+  users       UserPermission[]
+
+  @@unique([action, subject])
+  @@map("permissions")
+}
+
+model UserRole {
+  userId BigInt
+  roleId Int
+  user   User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role   @relation(fields: [roleId], references: [id], onDelete: Cascade)
+
+  @@id([userId, roleId])
+  @@map("user_roles")
+}
+
+model RolePermission {
+  roleId       Int
+  permissionId Int
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+  @@map("role_permissions")
+}
+
+model UserPermission {
+  userId       BigInt
+  permissionId Int
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([userId, permissionId])
+  @@map("user_permissions")
+}
+
+enum Gender {
+  male
+  female
+  non_binary
+  other
+}
+
+enum NotificationType {
+  new_message
+}
+
+enum PageStatus {
+  draft
+  published
+  unpublished
+}
+
+enum FrontendMenuType {
+  page
+  custom_url
+}
+
+enum FrontendMenuTarget {
+  self
+  blank
+}
+
+enum FrontendMenuStatus {
+  active
+  inactive
+}
+
+enum LocationStatus {
+  active
+  inactive
+}
+
+enum ServiceStatus {
+  active
+  inactive
+}
+
+enum TestimonialStatus {
+  active
+  inactive
+}
+
+enum ContactSubmissionStatus {
+  new
+  read
+  replied
+  closed
+}
+
+enum CustomFieldStatus {
+  active
+  inactive
+}
+
+enum CustomFieldType {
+  text
+  textarea
+  rich_text
+  number
+  email
+  phone
+  url
+  image
+  gallery
+  file
+  select
+  multi_select
+  radio
+  checkbox
+  date
+  datetime
+  color
+  repeater
+}
+
+enum RobotsIndex {
+  index
+  noindex
+}
+
+// Relational calculator configuration values. Metadata and version history remain shared.
+
+// Customer estimates are immutable requests; commercial configuration stays relational.
+
+enum ChatbotKnowledgeStatus {
+  draft
+  published
+  archived
+}
+
+model ChatbotKnowledge {
+  id        String                 @id @default(uuid()) @db.VarChar(36)
+  title     String                 @db.VarChar(191)
+  content   String                 @db.Text
+  sourceUrl String?                @map("source_url") @db.VarChar(500)
+  status    ChatbotKnowledgeStatus @default(draft)
+  createdAt DateTime               @default(now()) @map("created_at")
+  updatedAt DateTime               @updatedAt @map("updated_at")
+
+  @@index([status, updatedAt])
+  @@map("chatbot_knowledge")
+}
