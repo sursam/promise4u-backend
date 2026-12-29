@@ -19,6 +19,7 @@ const samplePlans = [
     href: '/services/nri-parents-care',
   },
 ];
+const planLabel = 'Explore Your Options';
 
 export async function seedPlans(prisma: PrismaService) {
   await prisma.$transaction(async db => {
@@ -28,7 +29,7 @@ export async function seedPlans(prisma: PrismaService) {
     await seedGroup(db, page.id, {
       name: 'Care plan listing',
       fields: [
-        { name: 'care_plans_label', label: 'Section label', type: 'text', value: 'Care plans' },
+        { name: 'care_plans_label', label: 'Section label', type: 'text', value: planLabel },
         rows('care_plan_cards', 'Plan cards', [
           ['title', 'Title', 'textarea'],
           ['period', 'Plan period', 'text'],
@@ -38,6 +39,10 @@ export async function seedPlans(prisma: PrismaService) {
         ], samplePlans),
       ],
     }, 1);
+    await db.pageCustomFieldValue.updateMany({
+      where: { pageId: page.id, customField: { name: 'care_plans_label' }, value: { equals: 'Care plans' } },
+      data: { value: planLabel },
+    });
 
     const marker = 'promise4u_sample_plan_prices_v1';
     const record = await db.pageCustomFieldValue.findFirstOrThrow({

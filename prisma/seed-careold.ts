@@ -260,6 +260,7 @@ export async function seedCareold(prisma: PrismaService) {
 }
 
 export async function seedCarePlanFields(prisma: PrismaService) {
+  const supportHeading = 'Need Help Choosing a Care Plan?';
   await prisma.$transaction(async db => {
     const page = await db.page.findFirst({ where: { slug: 'care-plans', deletedAt: null }, select: { id: true } });
     if (!page) return;
@@ -267,12 +268,16 @@ export async function seedCarePlanFields(prisma: PrismaService) {
       text('care_plans_button', 'Plan button label', 'Explore Plan'),
     ] }, 1);
     await seedGroup(db, page.id, { name: 'Care plan support banner', fields: [
-      copy('care_plans_support_heading', 'Support heading', 'Need Help Choosing\na Care Plan?'),
+      copy('care_plans_support_heading', 'Support heading', supportHeading),
       copy('care_plans_support_copy', 'Support description', 'Ask our team about visits, what each plan includes, and the options available in your area.'),
       text('care_plans_support_link', 'Support link', '/contact-us'),
       image('care_plans_support_image_1', 'First support photo', images + 'resources/cta-2-1.jpg'),
       image('care_plans_support_image_2', 'Second support photo', images + 'resources/cta-2-2.jpg'),
       image('care_plans_support_image_3', 'Third support photo', images + 'resources/cta-2-3.jpg'),
     ] }, 2);
+    await db.pageCustomFieldValue.updateMany({
+      where: { pageId: page.id, customField: { name: 'care_plans_support_heading' }, value: { equals: 'Need Help Choosing\na Care Plan?' } },
+      data: { value: supportHeading },
+    });
   });
 }
