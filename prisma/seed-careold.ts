@@ -8,7 +8,7 @@ type Field = { name: string; label: string; type: CustomFieldType; value: Prisma
 const text = (name: string, label: string, value: string): Field => ({ name, label, type: 'text', value });
 const copy = (name: string, label: string, value: string): Field => ({ name, label, type: 'textarea', value });
 const image = (name: string, label: string, value: string): Field => ({ name, label, type: 'image', value });
-export const rows = (name: string, label: string, columns: [string, string, CustomFieldType][], values: Record<string, string>[]): Field => ({
+export const rows = (name: string, label: string, columns: [string, string, CustomFieldType][], values: Record<string, string | number>[]): Field => ({
   name, label, type: 'repeater', value: values,
   repeaterFields: columns.map(([key, title, type]) => ({ name: key, label: title, type, required: false })),
 });
@@ -34,7 +34,7 @@ const aboutGroup = {
     text('care_about_box_1_text', 'First highlight description', 'Discuss visits and support with daily routines.'),
     text('care_about_box_2', 'Second highlight heading', 'Stay connected'),
     text('care_about_box_2_text', 'Second highlight description', 'Agree how and when family updates are shared.'),
-    text('care_about_point_1', 'First checklist item', 'Support in Kolkata, Sonarpur and nearby areas'),
+    text('care_about_point_1', 'First checklist item', 'Support in South Kolkata'),
     text('care_about_point_2', 'Second checklist item', 'Help coordinating appointments and hospital visits'),
     text('care_about_button', 'Button label', 'Learn More'),
   ],
@@ -222,8 +222,8 @@ export async function seedCareold(prisma: PrismaService) {
           ];
           await seedGroup(db, page.id, { name: 'Contact form', fields }, 1);
           await seedGroup(db, page.id, { name: 'Contact map and layout', fields: [
-            text('care_contact_map_url', 'Map embed URL', 'https://www.google.com/maps?q=Sonarpur%2C%20West%20Bengal%2C%20India&z=12&output=embed'),
-            text('care_contact_map_title', 'Map title', 'Promise4u service area near Sonarpur'),
+            text('care_contact_map_url', 'Map embed URL', 'https://www.google.com/maps?q=South%20Kolkata%2C%20West%20Bengal%2C%20India&z=12&output=embed'),
+            text('care_contact_map_title', 'Map title', 'Promise4u care area in South Kolkata'),
             text('care_contact_area_label', 'Care areas heading', 'Care Areas'),
             text('care_contact_support_label', 'Support heading', 'Support'),
             image('care_contact_illustration', 'Contact section illustration', images + 'shapes/contact-2-1.png'),

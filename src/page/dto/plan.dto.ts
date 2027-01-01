@@ -1,5 +1,5 @@
 import { Transform } from 'class-transformer';
-import { IsIn, IsInt, IsNotEmpty, IsString, MaxLength, Min } from 'class-validator';
+import { IsIn, IsInt, IsNotEmpty, IsOptional, IsString, Matches, MaxLength, Min } from 'class-validator';
 
 const trim = ({ value }: { value: unknown }) => typeof value === 'string' ? value.trim() : value;
 
@@ -19,6 +19,36 @@ export class SavePlanDto {
   @IsString()
   @MaxLength(80)
   period: string;
+
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @Matches(/^\d{0,9}(?:\.\d{1,2})?$/)
+  quarterlyPrice?: string;
+
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @Matches(/^\d{0,9}(?:\.\d{1,2})?$/)
+  halfYearlyPrice?: string;
+
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @Matches(/^\d{0,9}(?:\.\d{1,2})?$/)
+  yearlyPrice?: string;
+
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(100)
+  careLevel?: string;
+
+  @IsOptional()
+  @Transform(trim)
+  @IsString()
+  @MaxLength(280)
+  summary?: string;
 
   @Transform(trim)
   @IsString()
