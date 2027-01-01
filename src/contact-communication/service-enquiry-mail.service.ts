@@ -108,7 +108,7 @@ export class ServiceEnquiryMailService {
   }
 
   private mailContext(configuredAdminEmail?: string) {
-    const appName = this.config.get<string>('APP_NAME') || 'Promise4u';
+    const appName = this.config.get<string>('APP_NAME') || 'Promise4u Care Services Pvt Ltd';
     const fromNameValue = this.config.get<string>('MAIL_FROM_NAME') || appName;
     return {
       adminEmail: this.config.get<string>('MAIL_ADMIN_ADDRESS') || configuredAdminEmail || this.required('MAIL_USERNAME'),

@@ -1,16 +1,25 @@
 import 'dotenv/config';
 import { randomUUID } from 'node:crypto';
 import bcrypt from 'bcrypt';
+import type { Prisma } from '@prisma/client';
 import { PrismaService } from './prisma.service';
 import { COUNTRY_CODES, countryName } from './country-data';
 import { ensureSeedMenu } from './seed-menu-record';
 import { faqs, pages, services } from './promise4u-content';
 import { seedCareold, seedCarePlanFields } from './seed-careold';
 import { seedPlans } from './seed-plans';
+import { seedLaunchPortfolio, seedPortfolioMenu, seedRetiredServices } from './seed-launch-portfolio';
+import { seedCareProcessGuides } from './seed-care-process-guides';
+import { seedAboutPages, seedPartnerPage } from './seed-about-pages';
+import { seedServiceReference } from './seed-service-reference';
+import { seedSouthKolkata } from './seed-south-kolkata';
 import { seedServiceDetails } from './seed-service-details';
 
 const prisma = new PrismaService();
 const marker = 'promise4u_content_seed_v1';
+const companyName = 'Promise4u Care Services Pvt Ltd';
+const contactEmail = 'services@promise4u.com';
+const registeredAddress = '30BY38 MOREPUKUR 1ST LANE, ANKITA APARTMENT RISHRA, Morepukur, Serampur Uttarpara, Hooghly- 712250, West Bengal';
 const legacyServices = ['what-is-lorem-ipsum', 'port-vessel-discharge', 'abnormal-sensitive-cargo', 'technical-transport-services'];
 
 async function seedContent() {
@@ -45,11 +54,6 @@ async function seedContent() {
     for (const [index, [slug, title, shortDescription, description, showHome]] of services.entries()) {
       await db.service.upsert({ where: { slug }, update: {}, create: { slug, title, shortDescription, description, showHome, featureImage: '/promise4u/images/service-' + (index + 1) + '.webp' } });
     }
-    const india = await db.country.upsert({ where: { iso2: 'IN' }, update: {}, create: { iso2: 'IN', name: countryName('IN') } });
-    for (const [slug, title] of [['kolkata', 'Kolkata'], ['sonarpur', 'Sonarpur'], ['garia', 'Garia'], ['narendrapur', 'Narendrapur']]) {
-      const description = '<p>Contact Promise4u with your PIN code and the kind of care you need to confirm availability in ' + title + '.</p>';
-      await db.location.upsert({ where: { slug }, update: {}, create: { slug, title, description, countryId: india.id } });
-    }
     for (const [sortOrder, [question, answer]] of faqs.entries()) {
       await db.faq.create({ data: { question, answer: '<p>' + answer + '</p>', sortOrder } });
     }
@@ -58,10 +62,10 @@ async function seedContent() {
       const page = await db.page.findUniqueOrThrow({ where: { slug }, select: { id: true } });
       await db.frontendMenu.create({ data: { title, type: 'page', pageId: page.id, sortOrder } });
     }
-    const area = 'Kolkata, Sonarpur & nearby areas';
+    const area = 'South Kolkata';
     const value = {
-      header: { address: area, email: '', phone: '', siteLogo: '/promise4u/images/logo.webp', siteLogoAlt: 'Promise4u Elder Care' },
-      footer: { title: 'Promise4u Elder Care', description: '<p>Practical elder care and family coordination in Kolkata, Sonarpur and nearby areas.</p>', copyright: '', address: area, email: '', phone: '', footerLogo: '/promise4u/images/logo.webp' },
+      header: { address: area, email: contactEmail, phone: '', siteLogo: '/promise4u/images/logo.webp', siteLogoAlt: companyName },
+      footer: { title: companyName, description: '<p>Practical elder care and family coordination in South Kolkata.</p>', copyright: '', address: registeredAddress, email: contactEmail, phone: '', footerLogo: '/promise4u/images/logo.webp' },
       pages: { defaultBanner: '/promise4u/images/page-header.webp' },
     };
     await db.setting.upsert({ where: { key: 'site_settings' }, create: { key: 'site_settings', value }, update: copied ? { value } : {} });
@@ -71,6 +75,57 @@ async function seedContent() {
     await db.setting.create({ data: { key: marker, value: true } });
     console.log('Seeded Promise4u website content.');
   }, { timeout: 30000 });
+}
+
+async function seedCompanyName() {
+  await prisma.$transaction(async db => {
+    const marker = 'promise4u_company_name_v1';
+    if (await db.setting.findUnique({ where: { key: marker } })) return;
+    const settings = await db.setting.findUniqueOrThrow({ where: { key: 'site_settings' } });
+    const value = settings.value as Prisma.InputJsonObject;
+    await db.setting.update({
+      where: { key: 'site_settings' },
+      data: { value: {
+        ...value,
+        header: { ...value.header as Prisma.InputJsonObject, siteLogoAlt: companyName },
+        footer: { ...value.footer as Prisma.InputJsonObject, title: companyName },
+      } },
+    });
+    await db.setting.create({ data: { key: marker, value: true } });
+  });
+}
+
+async function seedRegisteredAddress() {
+  await prisma.$transaction(async db => {
+    const marker = 'promise4u_registered_address_v1';
+    if (await db.setting.findUnique({ where: { key: marker } })) return;
+    const settings = await db.setting.findUniqueOrThrow({ where: { key: 'site_settings' } });
+    const value = settings.value as Prisma.InputJsonObject;
+    const footer = value.footer as Prisma.InputJsonObject;
+    await db.setting.update({
+      where: { key: 'site_settings' },
+      data: { value: { ...value, footer: { ...footer, address: registeredAddress } } },
+    });
+    await db.setting.create({ data: { key: marker, value: true } });
+  });
+}
+
+async function seedContactEmail() {
+  await prisma.$transaction(async db => {
+    const marker = 'promise4u_contact_email_v1';
+    if (await db.setting.findUnique({ where: { key: marker } })) return;
+    const settings = await db.setting.findUniqueOrThrow({ where: { key: 'site_settings' } });
+    const value = settings.value as Prisma.InputJsonObject;
+    await db.setting.update({
+      where: { key: 'site_settings' },
+      data: { value: {
+        ...value,
+        header: { ...value.header as Prisma.InputJsonObject, email: contactEmail },
+        footer: { ...value.footer as Prisma.InputJsonObject, email: contactEmail },
+      } },
+    });
+    await db.setting.create({ data: { key: marker, value: true } });
+  });
 }
 
 const menus = [
@@ -137,10 +192,21 @@ async function main() {
   const databaseName = new URL(process.env.DATABASE_URL || '').pathname.slice(1);
   if (!/^promise4u(?:_[a-z0-9]+)*$/i.test(databaseName)) throw new Error('Use a dedicated promise4u database to seed this project.');
   await seedContent();
+  await seedCompanyName();
+  await seedRegisteredAddress();
+  await seedContactEmail();
   await seedCareold(prisma);
   await seedCarePlanFields(prisma);
   await seedPlans(prisma);
   await seedServiceDetails(prisma);
+  await seedLaunchPortfolio(prisma);
+  await seedPortfolioMenu(prisma);
+  await seedRetiredServices(prisma);
+  await seedServiceReference(prisma);
+  await seedAboutPages(prisma);
+  await seedPartnerPage(prisma);
+  await seedCareProcessGuides(prisma);
+  await seedSouthKolkata(prisma);
   await seedMenus(menus);
   await prisma.menu.updateMany({
     where: { slug: 'plans-management', actions: { equals: ['view', 'edit'] } },
